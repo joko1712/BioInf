@@ -1,52 +1,37 @@
-'''
-Find the most frequent k-mers with mismatches in a string.
-
-Given: A string Text as well as integers k and d.
-
-Return: All most frequent k-mers with up to d mismatches in Text.
-'''
 def HammingDistance(p, q):
-    count = 0
-    for i in range(len(p)):
-        if p[i] != q[i]:
-            count += 1
-    return count
+    return sum(pc != qc for pc, qc in zip(p, q))
 
-
-def ApproximatePatternMatching(Text, Pattern, d):
-    Positions = ""
-    for i in range(len(Text)-Pattern+1):
-        if HammingDistance(Text[i:i+Pattern], Pattern) <= d:
-            Positions += str(i) + " "
-
-    return Pattern
-
-
-
-def PatternCountOccurrences(Text, Size, d):
-    count = 0
-
-    dic = {}
-
-    for i in range(len(Text)-Size):
-        Pattern = Text[i:i+Size]
-
-        if Pattern not in dic:
-            dic[Pattern] = 1
-        
+def Neighbors(Pattern, d):
+    if d == 0:
+        return {Pattern}
+    if len(Pattern) == 0:
+        return {""}
+    nucleotides = 'ACGT'
+    neighborhood = set()
+    suffix_neighbors = Neighbors(Pattern[1:], d)
+    for text in suffix_neighbors:
+        if HammingDistance(Pattern[1:], text) < d:
+            for n in nucleotides:
+                neighborhood.add(n + text)
         else:
-            dic[Pattern] +=1
+            neighborhood.add(Pattern[0] + text)
+    return neighborhood
 
-    dic = dict(sorted(dic.items(), key=lambda item: item[1], reverse=True)) 
-    
-    for key in dic:
-        ApproximatePatternMatching(Text, key, 1)
+def FrequentWordsWithMismatches(Text, k, d):
+    freq_map = {}
+    n = len(Text)
+    for i in range(n - k + 1):
+        pattern = Text[i:i+k]
+        for neighbor in Neighbors(pattern, d):
+            if neighbor in freq_map:
+                freq_map[neighbor] += 1
+            else:
+                freq_map[neighbor] = 1
+    max_count = max(freq_map.values())
+    return [pattern for pattern, count in freq_map.items() if count == max_count]
 
-
-
-
-Text = "ACGTTGCATGTCGCATGATGCATGAGAGCT"
-Pattern = 4
-d = 1
-
-print(ApproximatePatternMatching(Text, Pattern, d))
+Text = "AGGTCCCCAGGTCCCCGCCAGAGTTGGGCCCTTCACCAGAGGTCCCCTTGGGCCCTTGGGCCCGCCAGAGTTCACCAGGCCAGAGTTCACCAGGGTCTGTCGTTGGGCCCGGTCTGTCGGGTCTGTCGAGGTCCCCTTCACCAGAGGTCCCCTTGGGCCCTTCACCAGAGGTCCCCAGGTCCCCGCCAGAGGGTCTGTCGTTGGGCCCGGTCTGTCGGGTCTGTCGGCCAGAGGGTCTGTCGGGTCTGTCGTTCACCAGGGTCTGTCGGGTCTGTCGAGGTCCCCGGTCTGTCGGCCAGAGTTCACCAGGGTCTGTCGAGGTCCCCGCCAGAGAGGTCCCCGGTCTGTCGGGTCTGTCGGCCAGAGGGTCTGTCGAGGTCCCCTTCACCAGAGGTCCCCAGGTCCCCTTGGGCCCAGGTCCCCAGGTCCCCGCCAGAGGCCAGAGAGGTCCCCTTCACCAGTTGGGCCCGGTCTGTCGTTCACCAGTTGGGCCCAGGTCCCCTTGGGCCCTTGGGCCCGGTCTGTCGAGGTCCCCGGTCTGTCGAGGTCCCCGCCAGAGTTCACCAGGCCAGAGAGGTCCCCGGTCTGTCGGCCAGAGTTGGGCCCTTCACCAGGGTCTGTCGTTCACCAGGGTCTGTCGGCCAGAGGGTCTGTCGAGGTCCCCAGGTCCCCTTGGGCCCTTCACCAGTTGGGCCCTTGGGCCCGGTCTGTCGGCCAGAGTTGGGCCCTTCACCAGAGGTCCCCGGTCTGTCGGGTCTGTCGTTCACCAGAGGTCCCCAGGTCCCCGGTCTGTCGAGGTCCCCTTGGGCCCAGGTCCCCTTGGGCCCTTCACCAGTTGGGCCCTTCACCAGGCCAGAGTTGGGCCCGCCAGAGGGTCTGTCGTTGGGCCC"
+k = 5
+d = 2
+result = FrequentWordsWithMismatches(Text, k, d)
+print(' '.join(result))
